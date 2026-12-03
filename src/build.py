@@ -8,6 +8,7 @@ still show a complete picture.
 """
 import base64, hashlib, json, math, os
 from html import escape as _esc
+from textwrap import wrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -30,8 +31,7 @@ PORTRAIT = "data:image/png;base64," + b64(os.path.join(SRC, "id.png"))
 PORTRAIT_W, PORTRAIT_H = 560, 477
 ICONS = json.load(open(os.path.join(SRC, "icons.json")))
 
-NAVY, PANEL, PANEL2, LINE = "#070b16", "#0d1428", "#121b36", "#1f2a4a"
-BLUE, RED, INK, MUTED, SOFT = "#247bff", "#ff354f", "#eef2fb", "#8d99b8", "#c3cce2"
+BACKGROUND, INK, ACCENT, SURFACE, MUTED = "#0D1117", "#FFFFFF", "#58A6FF", "#161B22", "#8B949E"
 MW = 0.6  # JetBrains Mono advance width per em
 
 
@@ -63,30 +63,27 @@ def svg(p, w, h, title, desc, css, defs, body):
 def frame(p, w, h):
     defs = (
         f'<pattern id="{p}-dots" width="22" height="22" patternUnits="userSpaceOnUse">'
-        f'<circle cx="2" cy="2" r="1.1" fill="#ffffff" opacity=".075"/></pattern>'
-        f'<linearGradient id="{p}-edge" x1="0" y1="0" x2="1" y2="1">'
-        f'<stop offset="0" stop-color="{BLUE}"/><stop offset=".5" stop-color="#2b3760" stop-opacity=".55"/>'
-        f'<stop offset="1" stop-color="{RED}"/></linearGradient>'
-        f'<radialGradient id="{p}-gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{BLUE}" stop-opacity=".22"/>'
-        f'<stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
-        f'<radialGradient id="{p}-gr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{RED}" stop-opacity=".16"/>'
-        f'<stop offset="1" stop-color="{RED}" stop-opacity="0"/></radialGradient>'
+        f'<circle cx="2" cy="2" r="1.1" fill="{INK}" opacity=".045"/></pattern>'
+        f'<radialGradient id="{p}-gb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".08"/>'
+        f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="{p}-gr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{INK}" stop-opacity=".05"/>'
+        f'<stop offset="1" stop-color="{INK}" stop-opacity="0"/></radialGradient>'
         f'<clipPath id="{p}-frame"><rect x="1" y="1" width="{w-2}" height="{h-2}" rx="26"/></clipPath>'
     )
     body = (
-        f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="26" fill="{NAVY}"/>'
+        f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="26" fill="{BACKGROUND}"/>'
         f'<g clip-path="url(#{p}-frame)">'
         f'<rect width="{w}" height="{h}" fill="url(#{p}-dots)"/>'
         f'<circle cx="{w*0.12:.0f}" cy="{h*0.05:.0f}" r="{h*0.75:.0f}" fill="url(#{p}-gb)"/>'
         f'<circle cx="{w*0.92:.0f}" cy="{h*0.98:.0f}" r="{h*0.7:.0f}" fill="url(#{p}-gr)"/>'
         f"</g>"
         f'<rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="26.25" fill="none" '
-        f'stroke="url(#{p}-edge)" stroke-width="1.5"/>'
+        f'stroke="{MUTED}" stroke-opacity=".32" stroke-width="1.5"/>'
     )
     return defs, body
 
 
-def hairline_card(p, cid, x, y, w, h, rx=18, fill=PANEL):
+def hairline_card(p, cid, x, y, w, h, rx=18, fill=SURFACE):
     """Rounded card with a gradient hairline border."""
     return (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" fill-opacity=".92"/>'
@@ -95,27 +92,27 @@ def hairline_card(p, cid, x, y, w, h, rx=18, fill=PANEL):
     )
 
 
-def hairline_grad(p):
+def hairline_grad(p, *, end_y="1"):
     return (
-        f'<linearGradient id="{p}-hl" x1="0" y1="0" x2="1" y2="1">'
-        f'<stop offset="0" stop-color="{BLUE}" stop-opacity=".75"/>'
-        f'<stop offset=".45" stop-color="#2a3558" stop-opacity=".9"/>'
-        f'<stop offset="1" stop-color="{RED}" stop-opacity=".7"/></linearGradient>'
+        f'<linearGradient id="{p}-hl" x1="0" y1="0" x2="1" y2="{end_y}">'
+        f'<stop offset="0" stop-color="{MUTED}" stop-opacity=".38"/>'
+        f'<stop offset=".45" stop-color="{MUTED}" stop-opacity=".24"/>'
+        f'<stop offset="1" stop-color="{MUTED}" stop-opacity=".38"/></linearGradient>'
     )
 
 
-def icon(name, cx, cy, size, color=None):
+def icon(name, cx, cy, size):
     ic = ICONS[name]
     s = size / 24
     return (
         f'<path transform="translate({cx - size/2:.2f} {cy - size/2:.2f}) scale({s:.4f})" '
-        f'd="{ic["path"]}" fill="{color or "#" + ic["hex"]}"/>'
+        f'd="{ic["path"]}" fill="#{ic["hex"]}"/>'
     )
 
 
 def rim_filters(p, scale=1.0):
     out = ""
-    for key, color, dx in (("rb", BLUE, -7), ("rr", RED, 7)):
+    for key, color, dx in (("rb", ACCENT, -7), ("rr", MUTED, 7)):
         out += (
             f'<filter id="{p}-{key}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">'
             f'<feFlood flood-color="{color}"/><feComposite in2="SourceAlpha" operator="in"/>'
@@ -131,7 +128,7 @@ def portrait_defs(p, w):
 
 
 def portrait(p, x, y, w):
-    """Photo with blue/crimson rim light; (x, y) is the image's top-left, w its display width."""
+    """Original-color photo with rim light, positioned at (x, y) and displayed at width w."""
     s = w / PORTRAIT_W
     return (
         f'<g transform="translate({x:.1f} {y:.1f}) scale({s:.5f})">'
@@ -141,14 +138,14 @@ def portrait(p, x, y, w):
     )
 
 
-def chevron(x, y, s=1.0, color=BLUE, sw=2.4):
+def chevron(x, y, s=1.0, color=ACCENT, sw=2.4):
     return (
         f'<path d="M{x} {y - 6*s} L{x + 6*s} {y} L{x} {y + 6*s}" fill="none" stroke="{color}" '
         f'stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
     )
 
 
-def ext_arrow(x, y, color=MUTED):
+def ext_arrow(x, y, color=ACCENT):
     return (
         f'<path d="M{x} {y+10} L{x+10} {y} M{x+3} {y} H{x+10} V{y+7}" fill="none" stroke="{color}" '
         f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -172,15 +169,12 @@ def delay(t):
 def neural_defs(p):
     return (
         f'<linearGradient id="{p}-eg" gradientUnits="userSpaceOnUse" x1="700" y1="0" x2="930" y2="0">'
-        f'<stop offset="0" stop-color="{BLUE}"/><stop offset="1" stop-color="{RED}"/></linearGradient>'
+        f'<stop offset="0" stop-color="{ACCENT}"/><stop offset="1" stop-color="{MUTED}"/></linearGradient>'
         f'<filter id="{p}-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/>'
         f'<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
-        f'<radialGradient id="{p}-ng" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{BLUE}" stop-opacity=".32"/>'
-        f'<stop offset=".7" stop-color="{BLUE}" stop-opacity=".05"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="{p}-ng" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".24"/>'
+        f'<stop offset=".7" stop-color="{ACCENT}" stop-opacity=".05"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
     )
-
-
-GREEN = "#2bd67b"
 
 
 def stack_pipelines(p, t0=1.0, slot=4.0):
@@ -199,15 +193,15 @@ def stack_pipelines(p, t0=1.0, slot=4.0):
             ["PyTorch", "Ultralytics", "LLM", "NumPy", "scikit-learn"], ["FastAPI", "TensorFlow", "Jupyter"],
             ["ANSWER", "DETECT", "PREDICT"]]
     pipes = [
-        (BLUE, ["chip", "OpenCV", "Ultralytics", "TensorFlow", "DETECT"], "PCB defect detection", "OpenCV › YOLOv8 › TF Lite"),
-        (RED, ["doc", "Python", "LLM", "FastAPI", "ANSWER"], "GraphRAG knowledge system", "Python › LLM › FastAPI"),
-        (GREEN, ["table", "pandas", "scikit-learn", "Jupyter", "PREDICT"], "House-price model", "pandas › scikit-learn › Jupyter"),
+        (ACCENT, ["chip", "OpenCV", "Ultralytics", "TensorFlow", "DETECT"], "PCB defect detection", "OpenCV › YOLOv8 › TF Lite"),
+        (INK, ["doc", "Python", "LLM", "FastAPI", "ANSWER"], "GraphRAG knowledge system", "Python › LLM › FastAPI"),
+        (MUTED, ["table", "pandas", "scikit-learn", "Jupyter", "PREDICT"], "House-price model", "pandas › scikit-learn › Jupyter"),
     ]
     hop, first = 0.7, 0.3
     o = (f'<ellipse cx="804" cy="{cy}" rx="150" ry="128" fill="url(#{p}-ng)"/>'
-         f'<text class="m" x="674" y="106" font-size="11" fill="{SOFT}">stack<tspan fill="{BLUE}">.run</tspan>()</text>'
-         f'<circle class="{p}-pulse" cx="874" cy="102" r="6" fill="{GREEN}"/><circle cx="874" cy="102" r="3" fill="{GREEN}"/>'
-         f'<text class="m" x="886" y="106" font-size="10.5" font-weight="600" fill="{GREEN}" letter-spacing=".8">LIVE</text>')
+         f'<text class="m" x="674" y="106" font-size="11" fill="{MUTED}">stack<tspan fill="{ACCENT}">.run</tspan>()</text>'
+         f'<circle class="{p}-pulse" cx="874" cy="102" r="6" fill="{ACCENT}"/><circle cx="874" cy="102" r="3" fill="{ACCENT}"/>'
+         f'<text class="m" x="886" y="106" font-size="10.5" font-weight="600" fill="{ACCENT}" letter-spacing=".8">LIVE</text>')
     # faint mesh
     for A, Bc in zip(cols, cols[1:]):
         for a in A:
@@ -225,20 +219,20 @@ def stack_pipelines(p, t0=1.0, slot=4.0):
         if kind == "icon":
             return (f'<circle cx="{x}" cy="{y}" r="15" fill="{INK}"/>' + icon(name, x, y, 17))
         if kind == "llm":
-            return (f'<circle cx="{x}" cy="{y}" r="15" fill="#1b2756" stroke="{SOFT}" stroke-opacity=".6" stroke-width="1.2"/>'
+            return (f'<circle cx="{x}" cy="{y}" r="15" fill="{SURFACE}" stroke="{MUTED}" stroke-opacity=".6" stroke-width="1.2"/>'
                     f'<text class="m" x="{x}" y="{y+3.3}" font-size="9" font-weight="700" fill="{INK}" text-anchor="middle">LLM</text>')
         if kind == "out":
-            return (f'<rect x="{x-25}" y="{y-9}" width="50" height="18" rx="9" fill="{PANEL2}" stroke="{SOFT}" stroke-opacity=".35"/>'
-                    f'<text class="m" x="{x}" y="{y+3.2}" font-size="8.5" font-weight="700" fill="{SOFT}" text-anchor="middle" letter-spacing=".5">{name}</text>')
+            return (f'<rect x="{x-25}" y="{y-9}" width="50" height="18" rx="9" fill="{SURFACE}" stroke="{MUTED}" stroke-opacity=".35"/>'
+                    f'<text class="m" x="{x}" y="{y+3.2}" font-size="8.5" font-weight="700" fill="{MUTED}" text-anchor="middle" letter-spacing=".5">{name}</text>')
         # input glyphs
         if name == "chip":
-            return (f'<rect x="{x-7}" y="{y-7}" width="14" height="14" rx="2" fill="none" stroke="{SOFT}" stroke-width="1.6"/>'
-                    + "".join(f'<path d="M{x-11} {y-4 + k*4} h4 M{x+7} {y-4 + k*4} h4" stroke="{SOFT}" stroke-width="1.3"/>' for k in range(3)))
+            return (f'<rect x="{x-7}" y="{y-7}" width="14" height="14" rx="2" fill="none" stroke="{MUTED}" stroke-width="1.6"/>'
+                    + "".join(f'<path d="M{x-11} {y-4 + k*4} h4 M{x+7} {y-4 + k*4} h4" stroke="{MUTED}" stroke-width="1.3"/>' for k in range(3)))
         if name == "doc":
-            return (f'<path d="M{x-8} {y-10} h11 l5 5 v15 h-16 z" fill="none" stroke="{SOFT}" stroke-width="1.6" stroke-linejoin="round"/>'
-                    f'<path d="M{x-4} {y-1} h8 M{x-4} {y+3} h8 M{x-4} {y+7} h5" stroke="{SOFT}" stroke-width="1.2"/>')
-        return (f'<rect x="{x-9}" y="{y-8}" width="18" height="16" rx="2" fill="none" stroke="{SOFT}" stroke-width="1.6"/>'
-                f'<path d="M{x-9} {y-3} h18 M{x-9} {y+2.5} h18 M{x-3} {y-8} v16" stroke="{SOFT}" stroke-width="1.2"/>')
+            return (f'<path d="M{x-8} {y-10} h11 l5 5 v15 h-16 z" fill="none" stroke="{MUTED}" stroke-width="1.6" stroke-linejoin="round"/>'
+                    f'<path d="M{x-4} {y-1} h8 M{x-4} {y+3} h8 M{x-4} {y+7} h5" stroke="{MUTED}" stroke-width="1.2"/>')
+        return (f'<rect x="{x-9}" y="{y-8}" width="18" height="16" rx="2" fill="none" stroke="{MUTED}" stroke-width="1.6"/>'
+                f'<path d="M{x-9} {y-3} h18 M{x-9} {y+2.5} h18 M{x-3} {y-8} v16" stroke="{MUTED}" stroke-width="1.2"/>')
     # packets travel under the nodes
     o += f'<g filter="url(#{p}-glow)">'
     for k, (c, path, _, _) in enumerate(pipes):
@@ -246,7 +240,7 @@ def stack_pipelines(p, t0=1.0, slot=4.0):
         for sidx, name in enumerate(path[:-1]):
             x, y, _ = N[name]
             x2, y2, _ = N[path[sidx + 1]]
-            o += (f'<path class="{p}-pk" d="M{x} {y} L{x2} {y2}" pathLength="100" stroke="#ffffff" stroke-width="3.4" '
+            o += (f'<path class="{p}-pk" d="M{x} {y} L{x2} {y2}" pathLength="100" stroke="{INK}" stroke-width="3.4" '
                   f'stroke-linecap="round" stroke-dasharray="22 200" stroke-dashoffset="-100" fill="none"'
                   f'{delay(start + first + sidx * hop)}/>')
     o += "</g>"
@@ -262,7 +256,7 @@ def stack_pipelines(p, t0=1.0, slot=4.0):
             op = 1 if k == 0 else 0
             if kind == "out":
                 o += (f'<g class="{p}-lit" opacity="{op}"{dl}><rect x="{x-25}" y="{y-9}" width="50" height="18" rx="9" fill="{c}"/>'
-                      f'<text class="m" x="{x}" y="{y+3.2}" font-size="8.5" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing=".5">{name}</text></g>')
+                      f'<text class="m" x="{x}" y="{y+3.2}" font-size="8.5" font-weight="700" fill="{BACKGROUND}" text-anchor="middle" letter-spacing=".5">{name}</text></g>')
             else:
                 o += (f'<circle class="{p}-lit" cx="{x}" cy="{y}" r="19.5" fill="none" stroke="{c}" '
                       f'stroke-width="2.6" opacity="{op}"{dl}/>')
@@ -272,7 +266,7 @@ def stack_pipelines(p, t0=1.0, slot=4.0):
     sw = (pw - 2 * pg) / 3
     for k, (c, _, title, chain) in enumerate(pipes):
         sx = px0 + k * (sw + pg)
-        o += (f'<rect x="{sx:.1f}" y="334" width="{sw:.1f}" height="3" rx="1.5" fill="#ffffff" fill-opacity=".1"/>'
+        o += (f'<rect x="{sx:.1f}" y="334" width="{sw:.1f}" height="3" rx="1.5" fill="{INK}" fill-opacity=".1"/>'
               f'<g transform="translate({sx:.1f} 334)"><rect class="{p}-s{k}" width="{sw:.1f}" height="3" rx="1.5" fill="{c}" '
               f'transform="scale({1 if k == 0 else 0} 1)"{delay(t0)}/></g>')
         o += (f'<g class="{p}-cap" opacity="{1 if k == 0 else 0}"{delay(t0 + k*slot)}>'
@@ -316,12 +310,12 @@ def build_hero():
         f'<clipPath id="{p}-n1"><rect x="40" y="126" width="600" height="104"/></clipPath>'
         f'<clipPath id="{p}-n2"><rect x="40" y="230" width="600" height="104"/></clipPath>'
         f'<clipPath id="{p}-pc"><rect x="652" y="80" width="300" height="324" rx="22"/></clipPath>'
-        f'<linearGradient id="{p}-pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15204a"/>'
-        f'<stop offset="1" stop-color="#0a1020"/></linearGradient>'
-        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{BLUE}" stop-opacity=".45"/>'
-        f'<stop offset=".6" stop-color="{BLUE}" stop-opacity=".08"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
-        f'<linearGradient id="{p}-sep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{BLUE}" stop-opacity=".6"/>'
-        f'<stop offset=".6" stop-color="{LINE}"/><stop offset="1" stop-color="{RED}" stop-opacity=".6"/></linearGradient>'
+        f'<linearGradient id="{p}-pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SURFACE}"/>'
+        f'<stop offset="1" stop-color="{BACKGROUND}"/></linearGradient>'
+        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".21"/>'
+        f'<stop offset=".6" stop-color="{ACCENT}" stop-opacity=".08"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
+        f'<linearGradient id="{p}-sep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".35"/>'
+        f'<stop offset=".6" stop-color="{SURFACE}"/><stop offset="1" stop-color="{MUTED}" stop-opacity=".35"/></linearGradient>'
     )
     b = [fbody]
     # top bar
@@ -335,10 +329,10 @@ def build_hero():
     px = 952 - pw
     b.append(
         f'<g class="{p}-fade"{delay(.2)}>'
-        f'<rect x="{px:.1f}" y="33" width="{pw:.1f}" height="28" rx="14" fill="{PANEL}" stroke="{LINE}"/>'
-        f'<circle class="{p}-pulse" cx="{px+18:.1f}" cy="47" r="7.5" fill="#2bd67b"/>'
-        f'<circle cx="{px+18:.1f}" cy="47" r="3.6" fill="#2bd67b"/>'
-        f'<text class="m" x="{px+32:.1f}" y="51.2" font-size="11.5" fill="{SOFT}" letter-spacing=".2">{esc(pill_t)}</text></g>'
+        f'<rect x="{px:.1f}" y="33" width="{pw:.1f}" height="28" rx="14" fill="{SURFACE}" stroke="{SURFACE}"/>'
+        f'<circle class="{p}-pulse" cx="{px+18:.1f}" cy="47" r="7.5" fill="{ACCENT}"/>'
+        f'<circle cx="{px+18:.1f}" cy="47" r="3.6" fill="{ACCENT}"/>'
+        f'<text class="m" x="{px+32:.1f}" y="51.2" font-size="11.5" fill="{MUTED}" letter-spacing=".2">{esc(pill_t)}</text></g>'
     )
     # typed greeting, one character at a time
     greet = "> hello, world. I'm"
@@ -346,27 +340,27 @@ def build_hero():
         if ch == " ":
             continue
         b.append(
-            f'<text class="m {p}-ch" x="{48 + i*12}" y="108" font-size="20" fill="{BLUE}"'
+            f'<text class="m {p}-ch" x="{48 + i*12}" y="108" font-size="20" fill="{ACCENT}"'
             f'{delay(.25 + i*.055)}>{esc(ch)}</text>'
         )
-    b.append(f'<rect class="{p}-caret" x="{48 + len(greet)*12 + 3}" y="91" width="10" height="21" fill="{RED}" opacity=".9"/>')
+    b.append(f'<rect class="{p}-caret" x="{48 + len(greet)*12 + 3}" y="91" width="10" height="21" fill="{INK}" opacity=".9"/>')
     # rising-mask name
     b.append(
         f'<g clip-path="url(#{p}-n1)"><text class="d {p}-rise" x="44" y="210" font-size="92" font-weight="800" '
         f'fill="{INK}" letter-spacing="-2.5"{delay(1.2)}>K G Harish</text></g>'
         f'<g clip-path="url(#{p}-n2)"><text class="d {p}-rise" x="44" y="306" font-size="92" font-weight="800" '
-        f'fill="{BLUE}" letter-spacing="-2.5"{delay(1.38)}>Patel<tspan fill="{RED}">.</tspan></text></g>'
+        f'fill="{ACCENT}" letter-spacing="-2.5"{delay(1.38)}>Patel<tspan fill="{INK}">.</tspan></text></g>'
     )
     # cycling roles
     roles = ["AI/ML Engineer", "Computer Vision builder", "Generative AI · GraphRAG", "Edge AI for PCB inspection"]
-    b.append(f'<g class="{p}-fade"{delay(2.0)}>' + chevron(50, 353, 1.1, RED, 2.6) + "</g>")
+    b.append(f'<g class="{p}-fade"{delay(2.0)}>' + chevron(50, 353, 1.1, INK, 2.6) + "</g>")
     for i, r in enumerate(roles):
         b.append(
             f'<g class="{p}-role" opacity="{1 if i == 0 else 0}"{delay(2.05 + 3*i)}>'
             f'<text class="m" x="70" y="360" font-size="21" font-weight="500" fill="{INK}">{esc(r)}</text></g>'
         )
     b.append(
-        f'<g class="{p}-up"{delay(2.3)}><text class="d" x="48" y="398" font-size="22" fill="{SOFT}">'
+        f'<g class="{p}-up"{delay(2.3)}><text class="d" x="48" y="398" font-size="22" fill="{MUTED}">'
         f"I turn real-world problems into ML systems.</text></g>"
     )
     # portrait panel
@@ -376,25 +370,25 @@ def build_hero():
         f'<g clip-path="url(#{p}-pc)">'
         f'<circle cx="802" cy="210" r="190" fill="url(#{p}-halo)"/>'
         + "".join(
-            f'<line x1="{652 + k*30}" y1="80" x2="{652 + k*30}" y2="404" stroke="#ffffff" stroke-opacity=".04"/>'
+            f'<line x1="{652 + k*30}" y1="80" x2="{652 + k*30}" y2="404" stroke="{INK}" stroke-opacity=".04"/>'
             for k in range(1, 10)
         )
         + stack_pipelines(p)
         + "</g>"
         f'<rect x="652.5" y="80.5" width="299" height="323" rx="21.5" fill="none" stroke="url(#{p}-hl)"/>'
-        f'<rect x="628" y="378" width="190" height="34" rx="9" fill="{RED}"/>'
-        f'<text class="m" x="646" y="400" font-size="12.5" font-weight="600" fill="#ffffff" letter-spacing="1.1">CV · GENAI · EDGE AI</text>'
+        f'<rect x="628" y="378" width="190" height="34" rx="9" fill="{SURFACE}"/>'
+        f'<text class="m" x="646" y="400" font-size="12.5" font-weight="600" fill="{INK}" letter-spacing="1.1">CV · GENAI · EDGE AI</text>'
         f"</g>"
     )
     # info row
     b.append(f'<g class="{p}-fade"{delay(2.6)}><rect x="48" y="426" width="904" height="1" fill="url(#{p}-sep)"/></g>')
     pin = lambda x, y: (
         f'<path d="M{x} {y-7} a5 5 0 0 1 5 5 c0 4 -5 9 -5 9 s-5 -5 -5 -9 a5 5 0 0 1 5 -5z" fill="none" '
-        f'stroke="{RED}" stroke-width="1.7"/><circle cx="{x}" cy="{y-2}" r="1.6" fill="{RED}"/>'
+        f'stroke="{INK}" stroke-width="1.7"/><circle cx="{x}" cy="{y-2}" r="1.6" fill="{INK}"/>'
     )
     bag = lambda x, y: (
-        f'<rect x="{x-7}" y="{y-5}" width="14" height="10" rx="2" fill="none" stroke="{BLUE}" stroke-width="1.7"/>'
-        f'<path d="M{x-3} {y-5} v-2.5 h6 v2.5" fill="none" stroke="{BLUE}" stroke-width="1.7"/>'
+        f'<rect x="{x-7}" y="{y-5}" width="14" height="10" rx="2" fill="none" stroke="{MUTED}" stroke-width="1.7"/>'
+        f'<path d="M{x-3} {y-5} v-2.5 h6 v2.5" fill="none" stroke="{MUTED}" stroke-width="1.7"/>'
     )
     cap = lambda x, y: (
         f'<path d="M{x-8} {y-3} L{x} {y-7} L{x+8} {y-3} L{x} {y+1} Z" fill="none" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>'
@@ -405,7 +399,7 @@ def build_hero():
     for k, (fn, t) in enumerate(items):
         b.append(
             f'<g class="{p}-up"{delay(2.65 + k*.12)}>{fn(x, 456)}'
-            f'<text class="m" x="{x+16}" y="460.5" font-size="13.5" fill="{SOFT}">{esc(t)}</text></g>'
+            f'<text class="m" x="{x+16}" y="460.5" font-size="13.5" fill="{MUTED}">{esc(t)}</text></g>'
         )
         x += 16 + mono_w(t, 13.5) + 34
     desc = ("Animated intro: K G Harish Patel, AI/ML Engineer working on computer vision, generative AI and edge AI. "
@@ -438,15 +432,15 @@ def build_about():
     )
     defs = fdefs + hairline_grad(p) + (
         f'<clipPath id="{p}-card"><rect x="{cx0}" y="{CY}" width="{cw}" height="{CH}" rx="20"/></clipPath>'
-        f'<linearGradient id="{p}-bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{BLUE}"/>'
-        f'<stop offset="1" stop-color="#5aa2ff"/></linearGradient>'
+        f'<linearGradient id="{p}-bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{ACCENT}"/>'
+        f'<stop offset="1" stop-color="{INK}"/></linearGradient>'
     )
     b = [fbody]
     b.append(
-        f'<g class="{p}-fade"{delay(0)}><text class="m" x="48" y="56" font-size="13" fill="{MUTED}" letter-spacing="1.6">'
-        f'02 <tspan fill="{RED}">/</tspan> ABOUT · WHAT I DO</text></g>'
-        f'<g class="{p}-up"{delay(.1)}><text class="d" x="46" y="104" font-size="36" font-weight="700" fill="{INK}" '
-        f'letter-spacing="-.6">Engineer by default. <tspan fill="{BLUE}">AI builder underneath.</tspan></text></g>'
+        f'<g class="{p}-fade"{delay(0)}><text class="m" x="48" y="56" font-size="13" fill="{INK}" letter-spacing="1.6">'
+        f'02 <tspan fill="{INK}">/</tspan> ABOUT · WHAT I DO</text></g>'
+        f'<g class="{p}-up"{delay(.1)}><text class="d" x="46" y="104" font-size="36" font-weight="700" fill="{ACCENT}" '
+        f'letter-spacing="-.6">Engineer by default. <tspan fill="{INK}">AI builder underneath.</tspan></text></g>'
     )
     caps = [
         ("Computer Vision", "YOLOv8 · MobileNet-SSD · OpenCV pipelines"),
@@ -457,10 +451,10 @@ def build_about():
     ]
     for i, (t, s) in enumerate(caps):
         y = 168 + i * 58
-        sep = (f'<rect x="48" y="{y+34}" width="472" height="1" fill="{LINE}"/>' if i < len(caps) - 1 else "")
+        sep = (f'<rect x="48" y="{y+34}" width="472" height="1" fill="{SURFACE}"/>' if i < len(caps) - 1 else "")
         b.append(
             f'<g class="{p}-left"{delay(.35 + i*.12)}>'
-            f'<text class="m" x="48" y="{y}" font-size="13" font-weight="600" fill="{BLUE}">0{i+1}</text>'
+            f'<text class="m" x="48" y="{y}" font-size="13" font-weight="600" fill="{ACCENT}">0{i+1}</text>'
             f'<text class="d" x="86" y="{y+1}" font-size="21" font-weight="600" fill="{INK}">{esc(t)}</text>'
             f'<text class="m" x="86" y="{y+22}" font-size="12.5" fill="{MUTED}">{esc(s)}</text>{sep}</g>'
         )
@@ -469,13 +463,13 @@ def build_about():
     seg_w = (seg_w_total - gap * (n - 1)) / n
     card = [hairline_card(p, "c", cx0, CY, cw, CH, rx=20)]
     card.append(
-        f'<text class="m" x="{cx0+28}" y="{CY+36}" font-size="12" fill="{MUTED}" letter-spacing="1.6">SELECTED WORK</text>'
+        f'<text class="m" x="{cx0+28}" y="{CY+36}" font-size="12" fill="{INK}" letter-spacing="1.6">SELECTED WORK</text>'
         f'<text class="m" x="{cx0+cw-28}" y="{CY+36}" font-size="12" fill="{MUTED}" text-anchor="end" letter-spacing="1">1-2-3</text>'
     )
     for i in range(n):
         sx = seg_x0 + i * (seg_w + gap)
         card.append(
-            f'<rect x="{sx:.1f}" y="{CY+50}" width="{seg_w:.1f}" height="4" rx="2" fill="#ffffff" fill-opacity=".12"/>'
+            f'<rect x="{sx:.1f}" y="{CY+50}" width="{seg_w:.1f}" height="4" rx="2" fill="{INK}" fill-opacity=".12"/>'
             f'<g transform="translate({sx:.1f} {CY+50})"><rect class="{p}-s{i}" width="{seg_w:.1f}" height="4" rx="2" '
             f'fill="url(#{p}-bar)" transform="scale({1 if i == 0 else 0} 1)"{delay(start)}/></g>'
         )
@@ -486,50 +480,50 @@ def build_about():
     path = [(0, 2), (2, 3), (3, 5), (5, 6)]
     pt = lambda i: (mid + nodes[i][0], iy + nodes[i][1])
     ill_graph = "".join(
-        f'<line x1="{pt(a)[0]}" y1="{pt(a)[1]}" x2="{pt(c)[0]}" y2="{pt(c)[1]}" stroke="{SOFT}" stroke-opacity=".28" stroke-width="1.5"/>'
+        f'<line x1="{pt(a)[0]}" y1="{pt(a)[1]}" x2="{pt(c)[0]}" y2="{pt(c)[1]}" stroke="{MUTED}" stroke-opacity=".28" stroke-width="1.5"/>'
         for a, c in edges)
     ill_graph += f'<g class="{p}-scan">' + "".join(
-        f'<line x1="{pt(a)[0]}" y1="{pt(a)[1]}" x2="{pt(c)[0]}" y2="{pt(c)[1]}" stroke="{RED}" stroke-width="2.5" stroke-linecap="round"/>'
+        f'<line x1="{pt(a)[0]}" y1="{pt(a)[1]}" x2="{pt(c)[0]}" y2="{pt(c)[1]}" stroke="{ACCENT}" stroke-width="2.5" stroke-linecap="round"/>'
         for a, c in path) + "</g>"
     on_path = {i for e in path for i in e}
     for i in range(len(nodes)):
         x, y = pt(i)
         hot = i in on_path
-        ill_graph += (f'<circle cx="{x}" cy="{y}" r="{11 if i == 3 else 8}" fill="{PANEL2}" stroke="{RED if hot else BLUE}" stroke-width="2"/>'
-                      f'<circle cx="{x}" cy="{y}" r="{4 if i == 3 else 3}" fill="{RED if hot else BLUE}"/>')
-    ill_graph += (f'<rect x="{mid-140}" y="{iy-64}" width="44" height="18" rx="9" fill="{RED}"/>'
-                  f'<text class="m" x="{mid-118}" y="{iy-51}" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">QUERY</text>'
-                  f'<rect x="{mid+96}" y="{iy-54}" width="44" height="18" rx="9" fill="{BLUE}"/>'
-                  f'<text class="m" x="{mid+118}" y="{iy-41}" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">LLM</text>')
+        ill_graph += (f'<circle cx="{x}" cy="{y}" r="{11 if i == 3 else 8}" fill="{SURFACE}" stroke="{ACCENT if hot else MUTED}" stroke-width="2"/>'
+                      f'<circle cx="{x}" cy="{y}" r="{4 if i == 3 else 3}" fill="{ACCENT if hot else MUTED}"/>')
+    ill_graph += (f'<rect x="{mid-140}" y="{iy-64}" width="44" height="18" rx="9" fill="{INK}"/>'
+                  f'<text class="m" x="{mid-118}" y="{iy-51}" font-size="9.5" font-weight="700" fill="{BACKGROUND}" text-anchor="middle">QUERY</text>'
+                  f'<rect x="{mid+96}" y="{iy-54}" width="44" height="18" rx="9" fill="{MUTED}"/>'
+                  f'<text class="m" x="{mid+118}" y="{iy-41}" font-size="9.5" font-weight="700" fill="{BACKGROUND}" text-anchor="middle">LLM</text>')
     arms = [(-62, -22), (62, -22), (-62, 22), (62, 22)]
     ill_drone = f'<g class="{p}-bob">'
     for ax, ay in arms:
-        ill_drone += f'<line x1="{mid}" y1="{iy}" x2="{mid+ax}" y2="{iy+ay}" stroke="{SOFT}" stroke-width="5" stroke-linecap="round"/>'
+        ill_drone += f'<line x1="{mid}" y1="{iy}" x2="{mid+ax}" y2="{iy+ay}" stroke="{MUTED}" stroke-width="5" stroke-linecap="round"/>'
     for ax, ay in arms:
         ill_drone += (
-            f'<line x1="{mid+ax}" y1="{iy+ay}" x2="{mid+ax}" y2="{iy+ay-12}" stroke="{SOFT}" stroke-width="3"/>'
-            f'<ellipse class="{p}-rotor" cx="{mid+ax}" cy="{iy+ay-13}" rx="30" ry="3.5" fill="{BLUE}" fill-opacity=".85"/>'
+            f'<line x1="{mid+ax}" y1="{iy+ay}" x2="{mid+ax}" y2="{iy+ay-12}" stroke="{MUTED}" stroke-width="3"/>'
+            f'<ellipse class="{p}-rotor" cx="{mid+ax}" cy="{iy+ay-13}" rx="30" ry="3.5" fill="{ACCENT}" fill-opacity=".85"/>'
         )
     ill_drone += (
-        f'<rect x="{mid-26}" y="{iy-14}" width="52" height="28" rx="10" fill="{PANEL2}" stroke="{SOFT}" stroke-width="2"/>'
-        f'<circle cx="{mid}" cy="{iy+6}" r="6" fill="{RED}"/><circle cx="{mid}" cy="{iy+6}" r="2.4" fill="#ffffff"/></g>'
-        f'<path d="M{mid-130} {iy+56} Q {mid} {iy+20} {mid+130} {iy+56}" fill="none" stroke="{BLUE}" stroke-opacity=".5" '
+        f'<rect x="{mid-26}" y="{iy-14}" width="52" height="28" rx="10" fill="{SURFACE}" stroke="{MUTED}" stroke-width="2"/>'
+        f'<circle cx="{mid}" cy="{iy+6}" r="6" fill="{MUTED}"/><circle cx="{mid}" cy="{iy+6}" r="2.4" fill="{INK}"/></g>'
+        f'<path d="M{mid-130} {iy+56} Q {mid} {iy+20} {mid+130} {iy+56}" fill="none" stroke="{MUTED}" stroke-opacity=".5" '
         f'stroke-width="1.5" stroke-dasharray="3 6"/>'
     )
     ill_pcb = (
-        f'<rect x="{mid-110}" y="{iy-50}" width="220" height="104" rx="10" fill="#0e3b2c" stroke="#1d6b4f"/>'
+        f'<rect x="{mid-110}" y="{iy-50}" width="220" height="104" rx="10" fill="{SURFACE}" stroke="{MUTED}"/>'
         + "".join(
             f'<path d="M{mid-110} {iy-30 + k*18} H{mid-60 + (k%2)*12} V{iy-20 + k*16} H{mid-34}" fill="none" '
-            f'stroke="#c9a54a" stroke-opacity=".7" stroke-width="2"/>' for k in range(4))
-        + f'<rect x="{mid-34}" y="{iy-30}" width="68" height="64" rx="6" fill="#111827" stroke="#3b4660"/>'
-        + "".join(f'<rect x="{mid-28 + k*12}" y="{iy-36}" width="5" height="6" fill="#c9a54a"/>'
-                  f'<rect x="{mid-28 + k*12}" y="{iy+34}" width="5" height="6" fill="#c9a54a"/>' for k in range(5))
+            f'stroke="{MUTED}" stroke-opacity=".7" stroke-width="2"/>' for k in range(4))
+        + f'<rect x="{mid-34}" y="{iy-30}" width="68" height="64" rx="6" fill="{BACKGROUND}" stroke="{SURFACE}"/>'
+        + "".join(f'<rect x="{mid-28 + k*12}" y="{iy-36}" width="5" height="6" fill="{MUTED}"/>'
+                  f'<rect x="{mid-28 + k*12}" y="{iy+34}" width="5" height="6" fill="{MUTED}"/>' for k in range(5))
         + f'<text class="m" x="{mid}" y="{iy+6}" font-size="11" fill="{MUTED}" text-anchor="middle">MCU</text>'
         + "".join(
-            f'<path d="M{mid+40} {iy-22 + k*14} H{mid+110}" stroke="#c9a54a" stroke-opacity=".7" stroke-width="2"/>' for k in range(4))
-        + f'<g class="{p}-scan"><rect x="{mid+52}" y="{iy-30}" width="46" height="34" rx="3" fill="none" stroke="{RED}" '
-        f'stroke-width="2" stroke-dasharray="5 3"/><rect x="{mid+52}" y="{iy-46}" width="46" height="15" rx="3" fill="{RED}"/>'
-        f'<text class="m" x="{mid+75}" y="{iy-35}" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">SHORT</text></g>'
+            f'<path d="M{mid+40} {iy-22 + k*14} H{mid+110}" stroke="{MUTED}" stroke-opacity=".7" stroke-width="2"/>' for k in range(4))
+        + f'<g class="{p}-scan"><rect x="{mid+52}" y="{iy-30}" width="46" height="34" rx="3" fill="none" stroke="{INK}" '
+        f'stroke-width="2" stroke-dasharray="5 3"/><rect x="{mid+52}" y="{iy-46}" width="46" height="15" rx="3" fill="{INK}"/>'
+        f'<text class="m" x="{mid+75}" y="{iy-35}" font-size="9.5" font-weight="700" fill="{BACKGROUND}" text-anchor="middle">SHORT</text></g>'
     )
     slides = [
         ("GENAI · GRAPHRAG", "Knowledge graphs + LLMs", ["Extracts entities into a NetworkX graph,", "benchmarked against chunk-based RAG."], ill_graph),
@@ -540,11 +534,11 @@ def build_about():
         tw = mono_w(tag, 10.5) + 24
         g = (
             f'<g class="{p}-slide" opacity="{1 if i == 0 else 0}"{delay(start + 4*i)}>{ill}'
-            f'<rect x="{cx0+28}" y="{CY+196}" width="{tw:.1f}" height="22" rx="11" fill="{BLUE}" fill-opacity=".14" stroke="{BLUE}" stroke-opacity=".5"/>'
-            f'<text class="m" x="{cx0+40}" y="{CY+211}" font-size="10.5" fill="#8fbaff" letter-spacing=".6">{esc(tag)}</text>'
+            f'<rect x="{cx0+28}" y="{CY+196}" width="{tw:.1f}" height="22" rx="11" fill="{ACCENT}" fill-opacity=".12" stroke="{ACCENT}" stroke-opacity=".5"/>'
+            f'<text class="m" x="{cx0+40}" y="{CY+211}" font-size="10.5" fill="{ACCENT}" letter-spacing=".6">{esc(tag)}</text>'
             f'<text class="d" x="{cx0+28}" y="{CY+248}" font-size="25" font-weight="700" fill="{INK}">{esc(title)}</text>'
             + "".join(
-                f'<text class="d" x="{cx0+28}" y="{CY+272 + k*20}" font-size="15.5" fill="{SOFT}">{esc(l)}</text>'
+                f'<text class="d" x="{cx0+28}" y="{CY+272 + k*20}" font-size="15.5" fill="{MUTED}">{esc(l)}</text>'
                 for k, l in enumerate(lines))
             + "</g>"
         )
@@ -579,17 +573,17 @@ def build_stack():
         f"@keyframes {p}-core{{0%,100%{{opacity:.55}}50%{{opacity:1}}}}.{p}-core{{animation:{p}-core 3s ease-in-out infinite}}"
     )
     defs = fdefs + hairline_grad(p) + (
-        f'<radialGradient id="{p}-coreg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{BLUE}" stop-opacity=".9"/>'
-        f'<stop offset=".55" stop-color="{BLUE}" stop-opacity=".25"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
-        f'<linearGradient id="{p}-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{BLUE}" stop-opacity=".7"/>'
-        f'<stop offset=".5" stop-color="#3a4770" stop-opacity=".5"/><stop offset="1" stop-color="{RED}" stop-opacity=".7"/></linearGradient>'
+        f'<radialGradient id="{p}-coreg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".36"/>'
+        f'<stop offset=".55" stop-color="{ACCENT}" stop-opacity=".16"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
+        f'<linearGradient id="{p}-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".7"/>'
+        f'<stop offset=".5" stop-color="{SURFACE}" stop-opacity=".5"/><stop offset="1" stop-color="{MUTED}" stop-opacity=".7"/></linearGradient>'
     )
     b = [fbody]
     b.append(
-        f'<g class="{p}-fade"{delay(0)}><text class="m" x="48" y="56" font-size="13" fill="{MUTED}" letter-spacing="1.6">'
-        f'03 <tspan fill="{RED}">/</tspan> STACK</text></g>'
-        f'<g class="{p}-up"{delay(.1)}><text class="d" x="46" y="104" font-size="36" font-weight="700" fill="{INK}" '
-        f'letter-spacing="-.6">The stack behind <tspan fill="{BLUE}">my ML systems.</tspan></text></g>'
+        f'<g class="{p}-fade"{delay(0)}><text class="m" x="48" y="56" font-size="13" fill="{INK}" letter-spacing="1.6">'
+        f'03 <tspan fill="{INK}">/</tspan> STACK</text></g>'
+        f'<g class="{p}-up"{delay(.1)}><text class="d" x="46" y="104" font-size="36" font-weight="700" fill="{ACCENT}" '
+        f'letter-spacing="-.6">The stack behind <tspan fill="{INK}">my ML systems.</tspan></text></g>'
     )
     sys = [f'<circle cx="{cx}" cy="{cy}" r="70" fill="url(#{p}-coreg)" class="{p}-core"/>']
     for r, _, _, _ in orbits:
@@ -598,7 +592,7 @@ def build_stack():
             f'stroke="url(#{p}-ring)" stroke-width="1.2" stroke-dasharray="2 5"/>'
         )
     sys.append(
-        f'<circle cx="{cx}" cy="{cy}" r="21" fill="{PANEL2}" stroke="{BLUE}" stroke-width="1.5"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="21" fill="{SURFACE}" stroke="{ACCENT}" stroke-width="1.5"/>'
         f'<text class="m" x="{cx}" y="{cy+4.5}" font-size="13" font-weight="700" fill="{INK}" text-anchor="middle">AI</text>'
     )
     for i, (r, _, _, names) in enumerate(orbits):
@@ -610,10 +604,10 @@ def build_stack():
                 f'<g transform="translate({cx} {cy}) rotate({tilt}) scale(1 {k})">'
                 f'<g transform="rotate({a0:.2f})"><g class="{p}-o{i}"><g transform="translate({r} 0)">'
                 f'<g class="{p}-c{i}"><g transform="rotate({-a0:.2f}) scale(1 {1/k:.5f}) rotate({-tilt})">'
-                f'<circle r="19" fill="{INK}"/><circle r="19" fill="none" stroke="{BLUE}" stroke-opacity=".55" stroke-width="2"/>'
+                f'<circle r="19" fill="{INK}"/><circle r="19" fill="none" stroke="{ACCENT}" stroke-opacity=".35" stroke-width="2"/>'
                 + icon(name, 0, 0, 22)
-                + f'<rect x="{-mono_w(lab, 10.5)/2 - 6:.1f}" y="24" width="{mono_w(lab, 10.5) + 12:.1f}" height="17" rx="8.5" fill="{NAVY}" fill-opacity=".85"/>'
-                f'<text class="m" y="36.5" font-size="10.5" fill="{SOFT}" text-anchor="middle">{esc(lab)}</text>'
+                + f'<rect x="{-mono_w(lab, 10.5)/2 - 6:.1f}" y="24" width="{mono_w(lab, 10.5) + 12:.1f}" height="17" rx="8.5" fill="{BACKGROUND}" fill-opacity=".85"/>'
+                f'<text class="m" y="36.5" font-size="10.5" fill="{MUTED}" text-anchor="middle">{esc(lab)}</text>'
                 f"</g></g></g></g></g></g>"
             )
     b.append(f'<g class="{p}-fade"{delay(.3)}>' + "".join(sys) + "</g>")
@@ -626,14 +620,14 @@ def build_stack():
     x0, x1, y = 576, 956, 150
     fs, ch_h, gap = 12, 26, 7
     for gi, (gname, chips) in enumerate(groups):
-        part = [f'<text class="m" x="{x0}" y="{y}" font-size="11.5" font-weight="600" fill="{BLUE}" letter-spacing="1.6">{esc(gname)}</text>']
+        part = [f'<text class="m" x="{x0}" y="{y}" font-size="11.5" font-weight="600" fill="{INK}" letter-spacing="1.6">{esc(gname)}</text>']
         x, row_y = x0, y + 12
         for c in chips:
             w = mono_w(c, fs) + 24
             if x + w > x1:
                 x, row_y = x0, row_y + ch_h + gap
             part.append(
-                f'<rect x="{x:.1f}" y="{row_y}" width="{w:.1f}" height="{ch_h}" rx="9" fill="{PANEL}" stroke="url(#{p}-hl)"/>'
+                f'<rect x="{x:.1f}" y="{row_y}" width="{w:.1f}" height="{ch_h}" rx="9" fill="{BACKGROUND}" stroke="url(#{p}-hl)"/>'
                 f'<text class="m" x="{x+12:.1f}" y="{row_y+18.5}" font-size="{fs}" fill="{INK}">{esc(c)}</text>'
             )
             x += w + gap
@@ -667,17 +661,15 @@ def build_id():
         f".{p}-sweep{{animation:{p}-sweep 6s cubic-bezier(.45,.05,.55,.95) 2.2s infinite}}"
     )
     defs = fdefs + hairline_grad(p) + (
-        f'<linearGradient id="{p}-strapA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16306b"/><stop offset="1" stop-color="{BLUE}"/></linearGradient>'
-        f'<linearGradient id="{p}-strapB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1424"/><stop offset="1" stop-color="{RED}"/></linearGradient>'
-        f'<linearGradient id="{p}-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6fb"/>'
-        f'<stop offset=".45" stop-color="#9aa4ba"/><stop offset=".7" stop-color="#e3e7f0"/><stop offset="1" stop-color="#6b7488"/></linearGradient>'
-        f'<linearGradient id="{p}-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{BLUE}"/>'
-        f'<stop offset="1" stop-color="{RED}"/></linearGradient>'
-        f'<linearGradient id="{p}-foil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/>'
-        f'<stop offset=".5" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
-        f'<linearGradient id="{p}-ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15204a"/><stop offset="1" stop-color="#0a1020"/></linearGradient>'
-        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{RED}" stop-opacity=".35"/>'
-        f'<stop offset=".6" stop-color="{BLUE}" stop-opacity=".1"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
+        f'<linearGradient id="{p}-strapA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SURFACE}"/><stop offset="1" stop-color="{MUTED}" stop-opacity=".62"/></linearGradient>'
+        f'<linearGradient id="{p}-strapB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SURFACE}"/><stop offset="1" stop-color="{INK}" stop-opacity=".48"/></linearGradient>'
+        f'<linearGradient id="{p}-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{INK}"/>'
+        f'<stop offset=".45" stop-color="{MUTED}"/><stop offset=".7" stop-color="{INK}"/><stop offset="1" stop-color="{SURFACE}"/></linearGradient>'
+        f'<linearGradient id="{p}-foil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{INK}" stop-opacity="0"/>'
+        f'<stop offset=".5" stop-color="{INK}" stop-opacity=".22"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></linearGradient>'
+        f'<linearGradient id="{p}-ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SURFACE}"/><stop offset="1" stop-color="{BACKGROUND}"/></linearGradient>'
+        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{INK}" stop-opacity=".35"/>'
+        f'<stop offset=".6" stop-color="{ACCENT}" stop-opacity=".1"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
         f'<clipPath id="{p}-cardc"><rect x="{-CW/2}" y="{card_top}" width="{CW}" height="{CHt}" rx="20"/></clipPath>'
         f'<clipPath id="{p}-phc"><rect x="{-CW/2+20}" y="{card_top+58}" width="{PH}" height="{PH}" rx="12"/></clipPath>'
         + portrait_defs(p, 309)
@@ -688,19 +680,19 @@ def build_id():
     L.append(
         f'<path d="M-74 0 L-8 {card_top-40} L6 {card_top-40} L-58 0 Z" fill="url(#{p}-strapA)"/>'
         f'<path d="M74 0 L8 {card_top-40} L-6 {card_top-40} L58 0 Z" fill="url(#{p}-strapB)"/>'
-        f'<path d="M-66 0 L0 {card_top-40}" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" stroke-dasharray="6 6"/>'
-        f'<path d="M66 0 L0 {card_top-40}" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" stroke-dasharray="6 6"/>'
+        f'<path d="M-66 0 L0 {card_top-40}" stroke="{INK}" stroke-opacity=".18" stroke-width="1" stroke-dasharray="6 6"/>'
+        f'<path d="M66 0 L0 {card_top-40}" stroke="{INK}" stroke-opacity=".18" stroke-width="1" stroke-dasharray="6 6"/>'
         # clasp
-        f'<rect x="-15" y="{card_top-46}" width="30" height="16" rx="4" fill="url(#{p}-metal)" stroke="#5d6679" stroke-width=".8"/>'
+        f'<rect x="-15" y="{card_top-46}" width="30" height="16" rx="4" fill="url(#{p}-metal)" stroke="{SURFACE}" stroke-width=".8"/>'
         f'<path d="M-8 {card_top-30} v10 a8 8 0 0 0 16 0 v-10" fill="none" stroke="url(#{p}-metal)" stroke-width="4.5"/>'
         f'<circle cx="0" cy="{card_top-12}" r="6.5" fill="none" stroke="url(#{p}-metal)" stroke-width="3.5"/>'
     )
     x0 = -CW / 2
-    c = [f'<rect x="{x0}" y="{card_top}" width="{CW}" height="{CHt}" rx="20" fill="{PANEL}"/>']
-    c.append(f'<rect x="{x0}" y="{card_top}" width="{CW}" height="40" fill="url(#{p}-band)"/>')
-    c.append(f'<rect x="-26" y="{card_top+12}" width="52" height="10" rx="5" fill="{NAVY}" fill-opacity=".85"/>')
-    c.append(f'<text class="m" x="{x0+18}" y="{card_top+31}" font-size="9.5" font-weight="600" fill="#ffffff" letter-spacing="1.4">DEV ID</text>')
-    c.append(f'<text class="m" x="{-x0-18}" y="{card_top+31}" font-size="9.5" font-weight="600" fill="#ffffff" text-anchor="end" letter-spacing="1.4">2026</text>')
+    c = [f'<rect x="{x0}" y="{card_top}" width="{CW}" height="{CHt}" rx="20" fill="{BACKGROUND}"/>']
+    c.append(f'<rect x="{x0}" y="{card_top}" width="{CW}" height="40" fill="{ACCENT}"/>')
+    c.append(f'<rect x="-26" y="{card_top+12}" width="52" height="10" rx="5" fill="{BACKGROUND}" fill-opacity=".85"/>')
+    c.append(f'<text class="m" x="{x0+18}" y="{card_top+31}" font-size="9.5" font-weight="600" fill="{BACKGROUND}" letter-spacing="1.4">DEV ID</text>')
+    c.append(f'<text class="m" x="{-x0-18}" y="{card_top+31}" font-size="9.5" font-weight="600" fill="{BACKGROUND}" text-anchor="end" letter-spacing="1.4">2026</text>')
     c.append(
         f'<rect x="{x0+20}" y="{card_top+58}" width="{PH}" height="{PH}" rx="12" fill="url(#{p}-ph)"/>'
         f'<g clip-path="url(#{p}-phc)"><circle cx="0" cy="{card_top+58+PH*.45:.0f}" r="{PH*.62:.0f}" fill="url(#{p}-halo)"/>'
@@ -709,14 +701,14 @@ def build_id():
     )
     c.append(
         f'<text class="d" x="{x0+20}" y="{card_top+322}" font-size="24" font-weight="800" fill="{INK}" letter-spacing="-.3">K G Harish Patel</text>'
-        f'<text class="m" x="{x0+20}" y="{card_top+342}" font-size="10.5" fill="{BLUE}" letter-spacing="1.1">AI/ML · CV · GENAI · EDGE AI</text>'
+        f'<text class="m" x="{x0+20}" y="{card_top+342}" font-size="10.5" fill="{ACCENT}" letter-spacing="1.1">AI/ML · CV · GENAI · EDGE AI</text>'
     )
     rows = [("ROLE", "Project Intern, ProEmbSys"), ("STUDY", "B.E. CSE '27 · MIT Mysore")]
     for i, (k_, v) in enumerate(rows):
         yy = card_top + 368 + i * 20
         c.append(
-            f'<text class="m" x="{x0+20}" y="{yy}" font-size="9.5" fill="{MUTED}" letter-spacing="1">{k_}</text>'
-            f'<text class="m" x="{x0+72}" y="{yy}" font-size="10.5" fill="{SOFT}">{esc(v)}</text>'
+            f'<text class="m" x="{x0+20}" y="{yy}" font-size="9.5" fill="{ACCENT}" letter-spacing="1">{k_}</text>'
+            f'<text class="m" x="{x0+72}" y="{yy}" font-size="10.5" fill="{INK}">{esc(v)}</text>'
         )
     # barcode from the username hash
     hsh = hashlib.sha256(b"harishhh-paaatel").digest()
@@ -728,7 +720,7 @@ def build_id():
                 break
             c.append(f'<rect x="{bx:.1f}" y="{by}" width="{w_:.1f}" height="26" fill="{INK}"/>')
             bx += w_ + 1.6 + ((byte >> 4) & 1)
-    c.append(f'<text class="m" x="{-x0-20}" y="{card_top+422}" font-size="9.5" fill="{MUTED}" text-anchor="end">@harishhh-paaatel</text>')
+    c.append(f'<text class="m" x="{-x0-20}" y="{card_top+422}" font-size="9.5" fill="{ACCENT}" text-anchor="end">@harishhh-paaatel</text>')
     # foil sweep (outer group moves, inner band is skewed)
     c.append(
         f'<g class="{p}-sweep"><rect x="{x0-190}" y="{card_top-20}" width="110" height="{CHt+40}" '
@@ -745,10 +737,10 @@ def build_id():
     # dashboard
     DX = 430
     b.append(
-        f'<g class="{p}-fade"{delay(.2)}><text class="m" x="{DX}" y="62" font-size="13" fill="{MUTED}" letter-spacing="1.6">'
-        f'04 <tspan fill="{RED}">/</tspan> BY THE NUMBERS · CHECKED 07 OCT 2026</text></g>'
-        f'<g class="{p}-up"{delay(.3)}><text class="d" x="{DX-2}" y="108" font-size="36" font-weight="700" fill="{INK}" '
-        f'letter-spacing="-.6">Built, shipped, <tspan fill="{BLUE}">verified.</tspan></text></g>'
+        f'<g class="{p}-fade"{delay(.2)}><text class="m" x="{DX}" y="62" font-size="13" fill="{INK}" letter-spacing="1.6">'
+        f'04 <tspan fill="{INK}">/</tspan> BY THE NUMBERS · CHECKED 07 OCT 2026</text></g>'
+        f'<g class="{p}-up"{delay(.3)}><text class="d" x="{DX-2}" y="108" font-size="36" font-weight="700" fill="{ACCENT}" '
+        f'letter-spacing="-.6">Built, shipped, <tspan fill="{INK}">verified.</tspan></text></g>'
     )
     metrics = [
         ("2", "INTERNSHIPS", "ProEmbSys (Sep 2026–now)", "Tech Mindsparc (Sep–Dec 2024)"),
@@ -760,19 +752,19 @@ def build_id():
     for i, (num, lab, l1, l2) in enumerate(metrics):
         mx = DX + (i % 2) * (mw + gx)
         my = 136 + (i // 2) * (mh + gy)
-        accent = BLUE if i % 3 == 0 else RED
+        accent = ACCENT if i % 3 == 0 else INK
         b.append(
             f'<g class="{p}-up"{delay(.5 + i*.12)}>' + hairline_card(p, "m", mx, my, mw, mh, rx=16)
             + f'<rect x="{mx+18}" y="{my+18}" width="26" height="3" rx="1.5" fill="{accent}"/>'
             f'<text class="d" x="{mx+18}" y="{my+64}" font-size="40" font-weight="800" fill="{INK}" letter-spacing="-1">{num}</text>'
-            f'<text class="m" x="{mx+18 + (len(num)*24 + 12)}" y="{my+62}" font-size="10.5" font-weight="600" fill="{accent}" letter-spacing="1.2">{esc(lab)}</text>'
-            f'<text class="m" x="{mx+18}" y="{my+86}" font-size="11" fill="{SOFT}">{esc(l1)}</text>'
+            f'<text class="m" x="{mx+18 + (len(num)*24 + 12)}" y="{my+62}" font-size="10.5" font-weight="600" fill="{INK}" letter-spacing="1.2">{esc(lab)}</text>'
+            f'<text class="m" x="{mx+18}" y="{my+86}" font-size="11" fill="{MUTED}">{esc(l1)}</text>'
             f'<text class="m" x="{mx+18}" y="{my+101}" font-size="11" fill="{MUTED}">{esc(l2)}</text></g>'
         )
     ry = 136 + 2 * (mh + gy) + 14
     b.append(
         f'<g class="{p}-up"{delay(1.0)}>' + hairline_card(p, "r", DX, ry, 2*mw + gx, 160, rx=16)
-        + f'<text class="m" x="{DX+20}" y="{ry+30}" font-size="11.5" font-weight="600" fill="{BLUE}" letter-spacing="1.6">LATEST PUSHES</text>'
+        + f'<text class="m" x="{DX+20}" y="{ry+30}" font-size="11.5" font-weight="600" fill="{INK}" letter-spacing="1.6">LATEST PUSHES</text>'
         f'<text class="m" x="{DX + 2*mw + gx - 20}" y="{ry+30}" font-size="10.5" fill="{MUTED}" text-anchor="end">public repos · GitHub</text>'
     )
     pushes = [("Portfolio_01", "HTML · CSS · JS", "03 Oct 2026"),
@@ -781,11 +773,11 @@ def build_id():
     for i, (name, lang, date) in enumerate(pushes):
         yy = ry + 62 + i * 34
         b.append(
-            f'<rect x="{DX+20}" y="{yy-22}" width="{2*mw + gx - 40}" height="1" fill="{LINE}"/>'
-            f'<circle cx="{DX+26}" cy="{yy-5}" r="4" fill="{BLUE if i != 1 else RED}"/>'
+            f'<rect x="{DX+20}" y="{yy-22}" width="{2*mw + gx - 40}" height="1" fill="{SURFACE}"/>'
+            f'<circle cx="{DX+26}" cy="{yy-5}" r="4" fill="{MUTED if i != 1 else INK}"/>'
             f'<text class="m" x="{DX+40}" y="{yy}" font-size="13" font-weight="600" fill="{INK}">{esc(name)}</text>'
             f'<text class="m" x="{DX+232}" y="{yy}" font-size="11.5" fill="{MUTED}">{esc(lang)}</text>'
-            f'<text class="m" x="{DX + 2*mw + gx - 20}" y="{yy}" font-size="11.5" fill="{SOFT}" text-anchor="end">{date}</text>'
+            f'<text class="m" x="{DX + 2*mw + gx - 20}" y="{yy}" font-size="11.5" fill="{MUTED}" text-anchor="end">{date}</text>'
         )
     b.append("</g>")
     desc = ("Hanging developer ID card for K G Harish Patel beside verified numbers as of 7 Oct 2026: 2 internships, "
@@ -797,9 +789,9 @@ def build_id():
 # --------------------------------------------------------------------------- connect
 def globe(cx, cy):
     return (
-        f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{BLUE}" stroke-width="2"/>'
-        f'<ellipse cx="{cx}" cy="{cy}" rx="4.5" ry="10" fill="none" stroke="{BLUE}" stroke-width="1.8"/>'
-        f'<path d="M{cx-10} {cy} H{cx+10} M{cx-8.5} {cy-5} H{cx+8.5} M{cx-8.5} {cy+5} H{cx+8.5}" stroke="{BLUE}" stroke-width="1.4"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{BACKGROUND}" stroke-width="2"/>'
+        f'<ellipse cx="{cx}" cy="{cy}" rx="4.5" ry="10" fill="none" stroke="{BACKGROUND}" stroke-width="1.8"/>'
+        f'<path d="M{cx-10} {cy} H{cx+10} M{cx-8.5} {cy-5} H{cx+8.5} M{cx-8.5} {cy+5} H{cx+8.5}" stroke="{BACKGROUND}" stroke-width="1.4"/>'
     )
 
 
@@ -821,10 +813,10 @@ def build_connect():
     css = ENTER.format(p=p)
     defs = hairline_grad(p) + portrait_defs(p, 440) + (
         f'<clipPath id="{p}-pc"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="22"/></clipPath>'
-        f'<linearGradient id="{p}-pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15204a"/><stop offset="1" stop-color="#0a1020"/></linearGradient>'
-        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{RED}" stop-opacity=".35"/>'
-        f'<stop offset=".6" stop-color="{BLUE}" stop-opacity=".1"/><stop offset="1" stop-color="{BLUE}" stop-opacity="0"/></radialGradient>'
-        f'<pattern id="{p}-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#ffffff" opacity=".07"/></pattern>'
+        f'<linearGradient id="{p}-pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SURFACE}"/><stop offset="1" stop-color="{BACKGROUND}"/></linearGradient>'
+        f'<radialGradient id="{p}-halo" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="{INK}" stop-opacity=".35"/>'
+        f'<stop offset=".6" stop-color="{MUTED}" stop-opacity=".1"/><stop offset="1" stop-color="{MUTED}" stop-opacity="0"/></radialGradient>'
+        f'<pattern id="{p}-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="{INK}" opacity=".07"/></pattern>'
     )
     body = (
         f'<g class="{p}-up">'
@@ -833,8 +825,8 @@ def build_connect():
         f'<circle cx="150" cy="160" r="210" fill="url(#{p}-halo)"/>'
         + portrait(p, -41, 17, 440) + "</g>"
         f'<rect x="1.5" y="1.5" width="{W-3}" height="{H-3}" rx="21.5" fill="none" stroke="url(#{p}-hl)" stroke-width="1.5"/>'
-        f'<rect x="16" y="{H-54}" width="158" height="34" rx="9" fill="{BLUE}"/>'
-        f'<text class="m" x="33" y="{H-32}" font-size="12.5" font-weight="600" fill="#ffffff" letter-spacing="1.3">SAY HELLO</text>'
+        f'<rect x="16" y="{H-54}" width="158" height="34" rx="9" fill="{MUTED}"/>'
+        f'<text class="m" x="33" y="{H-32}" font-size="12.5" font-weight="600" fill="{INK}" letter-spacing="1.3">SAY HELLO</text>'
         f'</g>'
     )
     return svg(p, W, H, "K G Harish Patel", "Portrait of K G Harish Patel with a Say Hello tag.", css, defs, body)
@@ -849,15 +841,15 @@ def build_connect_title():
         f".{p}-nudge{{animation:{p}-nudge 1.5s ease-in-out infinite}}"
     )
     body = [fbody,
-        f'<g class="{p}-fade"{delay(.1)}><text class="m" x="30" y="46" font-size="12.5" fill="{MUTED}" letter-spacing="1.6">'
-        f'05 <tspan fill="{RED}">/</tspan> CONNECT</text></g>'
-        f'<g class="{p}-up"{delay(.2)}><text class="d" x="28" y="98" font-size="37" font-weight="700" fill="{INK}" letter-spacing="-.7">'
+        f'<g class="{p}-fade"{delay(.1)}><text class="m" x="30" y="46" font-size="12.5" fill="{INK}" letter-spacing="1.6">'
+        f'05 <tspan fill="{INK}">/</tspan> CONNECT</text></g>'
+        f'<g class="{p}-up"{delay(.2)}><text class="d" x="28" y="98" font-size="37" font-weight="700" fill="{ACCENT}" letter-spacing="-.7">'
         f'Have a problem worth solving?</text>'
-        f'<text class="d" x="28" y="145" font-size="37" font-weight="700" fill="{BLUE}" letter-spacing="-.7">Let\'s talk.</text></g>'
+        f'<text class="d" x="28" y="145" font-size="37" font-weight="700" fill="{INK}" letter-spacing="-.7">Let\'s talk.</text></g>'
         f'<g class="{p}-fade"{delay(.5)}><text class="m" x="30" y="176" font-size="12" fill="{MUTED}">Tap a card below to open it</text></g>']
     for i in range(3):
         body.append(f'<g class="{p}-fade"{delay(.7)}><g class="{p}-nudge"{delay(.6 + i*.18)}>'
-                    f'<path d="M{236 + i*18} 167 l6 6 l6 -6" fill="none" stroke="{RED if i == 2 else BLUE}" stroke-width="2.6" '
+                    f'<path d="M{236 + i*18} 167 l6 6 l6 -6" fill="none" stroke="{INK if i == 2 else ACCENT}" stroke-width="2.6" '
                     f'stroke-linecap="round" stroke-linejoin="round"/></g></g>')
     return svg(p, W, H, "Have a problem worth solving? Let's talk.", "Connect headline; the clickable link cards follow.",
                css, fdefs + hairline_grad(p), "\n".join(body))
@@ -872,8 +864,8 @@ def build_link(key):
         f".{p}-go{{animation:{p}-go 3s ease-in-out 1s infinite}}"
     )
     defs = hairline_grad(p) + (
-        f'<linearGradient id="{p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1834"/>'
-        f'<stop offset="1" stop-color="{NAVY}"/></linearGradient>'
+        f'<linearGradient id="{p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{SURFACE}"/>'
+        f'<stop offset="1" stop-color="{BACKGROUND}"/></linearGradient>'
     )
     lines = [handle] if mono_w(handle, 10.6) < W - 74 - 10 else [handle.split("/")[0], "/" + handle.split("/", 1)[1]]
     ty = 40 if len(lines) == 1 else 35
@@ -904,31 +896,31 @@ def build_connect_banner():
         f".{p}-wave{{transform-box:fill-box;transform-origin:center;animation:{p}-wave 2.4s ease-out infinite}}"
     )
     b = [fbody,
-        f'<g class="{p}-fade"{delay(.1)}><text class="m" x="44" y="54" font-size="13" fill="{MUTED}" letter-spacing="1.6">'
-        f'05 <tspan fill="{RED}">/</tspan> CONNECT</text></g>'
-        f'<g class="{p}-up"{delay(.2)}><text class="d" x="42" y="112" font-size="46" font-weight="700" fill="{INK}" letter-spacing="-.9">'
+        f'<g class="{p}-fade"{delay(.1)}><text class="m" x="44" y="54" font-size="13" fill="{INK}" letter-spacing="1.6">'
+        f'05 <tspan fill="{INK}">/</tspan> CONNECT</text></g>'
+        f'<g class="{p}-up"{delay(.2)}><text class="d" x="42" y="112" font-size="46" font-weight="700" fill="{ACCENT}" letter-spacing="-.9">'
         f'Have a problem worth solving?</text>'
-        f'<text class="d" x="42" y="166" font-size="46" font-weight="700" fill="{BLUE}" letter-spacing="-.9">Let\'s talk.</text></g>']
+        f'<text class="d" x="42" y="166" font-size="46" font-weight="700" fill="{INK}" letter-spacing="-.9">Let\'s talk.</text></g>']
     # right column: availability, location, hint
     rx = 700
     b.append(
         f'<g class="{p}-up"{delay(.45)}>'
-        f'<rect x="{rx}" y="40" width="258" height="30" rx="15" fill="{PANEL}" stroke="{LINE}"/>'
-        f'<circle class="{p}-pulse" cx="{rx+18}" cy="55" r="7.5" fill="#2bd67b"/><circle cx="{rx+18}" cy="55" r="3.6" fill="#2bd67b"/>'
-        f'<text class="m" x="{rx+33}" y="59.2" font-size="11" fill="{SOFT}">OPEN TO AI/ML &amp; SWE INTERNSHIPS</text>'
-        f'<text class="m" x="{rx+4}" y="104" font-size="12.5" fill="{SOFT}">Bengaluru, India · IST (UTC+5:30)</text>'
+        f'<rect x="{rx}" y="40" width="258" height="30" rx="15" fill="{SURFACE}" stroke="{SURFACE}"/>'
+        f'<circle class="{p}-pulse" cx="{rx+18}" cy="55" r="7.5" fill="{ACCENT}"/><circle cx="{rx+18}" cy="55" r="3.6" fill="{ACCENT}"/>'
+        f'<text class="m" x="{rx+33}" y="59.2" font-size="11" fill="{MUTED}">OPEN TO AI/ML &amp; SWE INTERNSHIPS</text>'
+        f'<text class="m" x="{rx+4}" y="104" font-size="12.5" fill="{MUTED}">Bengaluru, India · IST (UTC+5:30)</text>'
         f'<text class="m" x="{rx+4}" y="128" font-size="12.5" fill="{MUTED}">GitHub · LinkedIn · Email · Portfolio</text>'
-        f'<text class="m" x="{rx+4}" y="170" font-size="12.5" fill="{SOFT}">Tap a card below to open it</text></g>'
+        f'<text class="m" x="{rx+4}" y="170" font-size="12.5" fill="{MUTED}">Tap a card below to open it</text></g>'
     )
     for i in range(3):
         b.append(f'<g class="{p}-fade"{delay(.8)}><g class="{p}-nudge"{delay(.6 + i*.18)}>'
-                 f'<path d="M{rx + 222 + i*18} 162 l6 6 l6 -6" fill="none" stroke="{RED if i == 2 else BLUE}" stroke-width="2.6" '
+                 f'<path d="M{rx + 222 + i*18} 162 l6 6 l6 -6" fill="none" stroke="{INK if i == 2 else ACCENT}" stroke-width="2.6" '
                  f'stroke-linecap="round" stroke-linejoin="round"/></g></g>')
     # signal waves behind the headline's end
     for i in range(2):
-        b.append(f'<circle class="{p}-wave" cx="340" cy="151" r="26" fill="none" stroke="{BLUE}" stroke-width="1.5"'
+        b.append(f'<circle class="{p}-wave" cx="340" cy="151" r="26" fill="none" stroke="{ACCENT}" stroke-width="1.5"'
                  f' opacity="0"{delay(1 + i*1.2)}/>')
-    b.append(f'<g class="{p}-fade"{delay(.6)}><circle cx="340" cy="151" r="20" fill="{PANEL2}" stroke="{BLUE}" stroke-width="1.5"/>'
+    b.append(f'<g class="{p}-fade"{delay(.6)}><circle cx="340" cy="151" r="20" fill="{SURFACE}" stroke="{ACCENT}" stroke-width="1.5"/>'
              f'<path d="M330 145 h20 v13 h-20 z M330 145 l10 8 l10 -8" fill="none" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/></g>')
     return svg(p, W, H, "Have a problem worth solving? Let's talk.",
                "Connect headline: open to AI/ML and SWE internships, Bengaluru. Clickable link cards follow.",
@@ -944,8 +936,8 @@ def build_contact(key):
         f".{p}-go{{animation:{p}-go 3s ease-in-out 1s infinite}}"
     )
     defs = hairline_grad(p) + (
-        f'<linearGradient id="{p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1834"/>'
-        f'<stop offset="1" stop-color="{NAVY}"/></linearGradient>'
+        f'<linearGradient id="{p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{SURFACE}"/>'
+        f'<stop offset="1" stop-color="{BACKGROUND}"/></linearGradient>'
     )
     fs = 13
     assert 96 + mono_w(handle, fs) < W - 14, handle
@@ -959,6 +951,64 @@ def build_contact(key):
         f'<g class="{p}-go">' + ext_arrow(W - 36, 18) + "</g></g>"
     )
     return svg(p, W, H, f"{name}: {handle}", f"Opens {url}", css, defs, body)
+
+
+# --------------------------------------------------------------------------- repositories
+REPOSITORY_TITLE = "Repositories"
+
+
+def repository_panel_slice(p, height, *, top=False, bottom=False):
+    """Extend the rounded frame past any edge that joins another slice."""
+    y = 1 if top else -28
+    end = height - 1 if bottom else height + 28
+    return (
+        f'<rect x="1" y="{y}" width="998" height="{end - y}" rx="26" '
+        f'fill="{SURFACE}" stroke="url(#{p}-hl)" stroke-width="1.5"/>'
+    )
+
+
+def build_repository_banner():
+    p, width, height = "repos", 1000, 118
+    title = REPOSITORY_TITLE
+    midpoint = len(title) // 2
+    body = (
+        repository_panel_slice(p, height, top=True)
+        + f'<g class="{p}-up">'
+        f'<text class="d" x="46" y="77" font-size="50" font-weight="700" fill="{INK}">'
+        f'{esc(title[:midpoint])}<tspan fill="{ACCENT}">{esc(title[midpoint:])}</tspan></text>'
+        f'<circle cx="916" cy="60" r="30" fill="{INK}" stroke="{ACCENT}" stroke-width="1.5"/>'
+        + icon("GitHub", 916, 60, 31)
+        + '</g>'
+    )
+    return svg(p, width, height, title, "Public GitHub repositories.", ENTER.format(p=p),
+               hairline_grad(p, end_y="0"), body)
+
+
+def build_repository_row(title, summary, *, last):
+    """Render a full-width panel row with room for a link around it."""
+    p, width = "repo", 1000
+    title_lines = wrap(title, width=43, max_lines=3, placeholder="…")
+    summary_lines = wrap(summary, width=57, max_lines=3, placeholder="…")
+    title_y, title_step, summary_step = 46, 37, 35
+    last_title_y = title_y + title_step * (len(title_lines) - 1)
+    height = last_title_y + summary_step * len(summary_lines) + 24
+    body = (
+        repository_panel_slice(p, height, bottom=last)
+        + f'<path d="M46 1 H954" stroke="{MUTED}" stroke-opacity=".24"/>'
+        + f'<g class="{p}-fade">'
+        + "".join(
+            f'<text class="d" x="46" y="{title_y + i * title_step}" font-size="36" font-weight="600" fill="{ACCENT}">{esc(line)}</text>'
+            for i, line in enumerate(title_lines)
+        )
+        + "".join(
+            f'<text class="d" x="46" y="{last_title_y + i * summary_step}" font-size="30" fill="{INK}">{esc(line)}</text>'
+            for i, line in enumerate(summary_lines, 1)
+        )
+    )
+    if summary:
+        body += '<g transform="translate(932 29) scale(1.7)">' + ext_arrow(0, 0) + '</g>'
+    return svg(p, width, height, title, summary or title, ENTER.format(p=p),
+               hairline_grad(p, end_y="0"), body + '</g>')
 
 
 if __name__ == "__main__":
