@@ -12,7 +12,7 @@
 
 <div role="group" aria-label="Repositories">
 <img width="100%" align="top" src="./assets/repos/banner.svg?v=0005ef0a61" alt="Repositories">
-<a href="https://github.com/harishhh-paaatel/Portfolio_01"><img width="100%" align="top" src="./assets/repos/repo-1482365307.svg?v=ee12935c52" alt="Portfolio — Personal site with a cursor-driven portrait that reveals a machine-vision layer."></a>
+<a href="https://github.com/harishhh-paaatel/Portfolio_01"><img width="100%" align="top" src="./assets/repos/repo-1482365307.svg?v=bcc718a816" alt="Portfolio — Interactive portfolio of K G Harish Patel, showcasing backend development, computer vision, and applied AI projects through animated project rooms."></a>
 <a href="https://github.com/harishhh-paaatel/LLM-Fine-Tuning-LoRA-QLoRA"><img width="100%" align="top" src="./assets/repos/repo-1481044026.svg?v=99ae0941a7" alt="LoRA / QLoRA LLM Fine-Tuning — Qwen2.5-1.5B fine-tuning and evaluation on SciQ, with a measured 4-bit baseline."></a>
 <a href="https://github.com/harishhh-paaatel/restro"><img width="100%" align="top" src="./assets/repos/repo-1477442767.svg?v=02d077cc27" alt="GetInfo Restro Automation — Restaurant prototype with QR ordering, a live kitchen board, and an owner dashboard."></a>
 <a href="https://github.com/harishhh-paaatel/getlekka"><img width="100%" align="top" src="./assets/repos/repo-1475056702.svg?v=d7a2d6259e" alt="GetLekka — Kannada-first voice ledger for small shops to record credit, payments, and cash sales."></a>

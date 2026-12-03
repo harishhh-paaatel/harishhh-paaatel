@@ -18,12 +18,9 @@ ASSETS = README.parent / "assets" / "repos"
 START = "<!-- repositories:start -->"
 END = "<!-- repositories:end -->"
 
-# Titles and summaries for known repositories. New ones use GitHub metadata.
+# Display titles and optional description overrides for known repositories.
 REPOSITORY_DETAILS = {
-    "portfolio_01": (
-        "Portfolio",
-        "Personal site with a cursor-driven portrait that reveals a machine-vision layer.",
-    ),
+    "portfolio_01": ("Portfolio", None),
     "llm-fine-tuning-lora-qlora": (
         "LoRA / QLoRA LLM Fine-Tuning",
         "Qwen2.5-1.5B fine-tuning and evaluation on SciQ, with a measured 4-bit baseline.",
@@ -112,8 +109,8 @@ def render_repositories(readme, owner, repositories):
         if filename in rows:
             continue
         name = repo["name"]
-        title, description = REPOSITORY_DETAILS.get(name.casefold(), (name, repo.get("description")))
-        summary = " ".join((description or "").split())
+        title, custom_summary = REPOSITORY_DETAILS.get(name.casefold(), (name, None))
+        summary = " ".join((custom_summary or repo.get("description") or "").split())
         if not summary:
             language = repo.get("language")
             summary = f"{language} repository." if language else "Public GitHub repository."

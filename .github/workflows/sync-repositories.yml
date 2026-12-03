@@ -1,6 +1,12 @@
 name: Sync public repositories
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-repositories.yml
+      - src/build.py
+      - src/sync_repositories.py
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
