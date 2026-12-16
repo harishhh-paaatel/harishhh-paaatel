@@ -12,6 +12,7 @@
 
 <div role="group" aria-label="Repositories">
 <img width="100%" align="top" src="./assets/repos/banner.svg?v=0005ef0a61" alt="Repositories">
+<a href="https://github.com/harishhh-paaatel/LibCheck"><img width="100%" align="top" src="./assets/repos/repo-1498224060.svg?v=ac5ad1b879" alt="LibCheck — Python repository."></a>
 <a href="https://github.com/harishhh-paaatel/adsight-campaign-analytics"><img width="100%" align="top" src="./assets/repos/repo-1495299163.svg?v=8384e077e8" alt="adsight-campaign-analytics — Full-stack campaign analytics &amp; optimization dashboard using simulated ad-platform data. Angular, FastAPI, PostgreSQL, ECharts. Budget pacing, rule-based recommendations, CSV reports. Not affiliated with Google."></a>
 <a href="https://github.com/harishhh-paaatel/Portfolio_01"><img width="100%" align="top" src="./assets/repos/repo-1482365307.svg?v=bcc718a816" alt="Portfolio — Interactive portfolio of K G Harish Patel, showcasing backend development, computer vision, and applied AI projects through animated project rooms."></a>
 <a href="https://github.com/harishhh-paaatel/LLM-Fine-Tuning-LoRA-QLoRA"><img width="100%" align="top" src="./assets/repos/repo-1481044026.svg?v=99ae0941a7" alt="LoRA / QLoRA LLM Fine-Tuning — Qwen2.5-1.5B fine-tuning and evaluation on SciQ, with a measured 4-bit baseline."></a>
